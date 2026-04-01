@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Smart Finance Splitter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+  <link rel="stylesheet" href="styles.css"/>
+</head>
+<body>
+
+<!-- ============================================================
+     APP SHELL
+============================================================ -->
+<div id="app">
+
+  <!-- SIDEBAR NAV -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-mark">FS</span>
+      <div class="logo-text">
+        <div class="logo-title">Finance</div>
+        <div class="logo-sub">Splitter</div>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" data-tab="dashboard">
+        <span class="nav-icon">⬡</span>
+        <span>Dashboard</span>
+      </button>
+      <button class="nav-item" data-tab="expenses">
+        <span class="nav-icon">◈</span>
+        <span>Expenses</span>
+      </button>
+      <button class="nav-item" data-tab="settle">
+        <span class="nav-icon">⇄</span>
+        <span>Settle Up</span>
+      </button>
+      <button class="nav-item" data-tab="analytics">
+        <span class="nav-icon">◎</span>
+        <span>Analytics</span>
+      </button>
+    </nav>
+
+    <div class="sidebar-people" id="sidebarPeople">
+      <div class="sidebar-section-label">MEMBERS</div>
+      <div id="sidebarPeopleList"></div>
+      <button class="add-person-btn" id="openAddPersonBtn">+ Add Person</button>
+    </div>
+  </aside>
+
+  <!-- MOBILE TOP BAR -->
+  <div class="topbar">
+    <button class="hamburger" id="hamburger">☰</button>
+    <div class="topbar-title">Finance Splitter</div>
+    <button class="topbar-add" id="topbarAddExpense">+</button>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <main class="main-content" id="mainContent">
+
+    <!-- ── DASHBOARD TAB ───────────────────────────────── -->
+    <section class="tab-section active" id="tab-dashboard">
+      <div class="section-header">
+        <div>
+          <div class="section-label">OVERVIEW</div>
+          <h1 class="section-title">Dashboard</h1>
+        </div>
+        <button class="btn-primary fab" id="dashAddExpense">+ Add Expense</button>
+      </div>
+
+      <!-- Stats row -->
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card" data-delay="0">
+          <div class="stat-label">Total Spent</div>
+          <div class="stat-value" id="statTotalSpent">₹0</div>
+          <div class="stat-sub" id="statExpCount">0 expenses</div>
+        </div>
+        <div class="stat-card accent" data-delay="1">
+          <div class="stat-label">You Owe</div>
+          <div class="stat-value" id="statYouOwe">₹0</div>
+          <div class="stat-sub">pending</div>
+        </div>
+        <div class="stat-card" data-delay="2">
+          <div class="stat-label">Owed to You</div>
+          <div class="stat-value" id="statOwedToYou">₹0</div>
+          <div class="stat-sub">to collect</div>
+        </div>
+        <div class="stat-card" data-delay="3">
+          <div class="stat-label">Members</div>
+          <div class="stat-value" id="statMembers">0</div>
+          <div class="stat-sub">in group</div>
+        </div>
+      </div>
+
+      <div class="panel currency-panel">
+        <div class="panel-header">
+          <span class="panel-title">Currency Converter</span>
+          <span class="panel-badge" id="baseCurrencyBadge">BASE: INR</span>
+        </div>
+        <div class="currency-tool-grid">
+          <div class="form-group">
+            <label class="form-label">From Currency</label>
+            <select class="form-input" id="fxFromCurrency"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">To Currency</label>
+            <select class="form-input" id="fxToCurrency"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Amount</label>
+            <input type="number" class="form-input" id="fxAmount" placeholder="0.00" min="0" step="0.01"/>
+          </div>
+          <div class="currency-result" id="fxResult">Converted value appears here</div>
+        </div>
+      </div>
+
+      <!-- Balances & Settlements -->
+      <div class="two-col">
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Balances</span>
+            <span class="panel-badge" id="balanceBadge">0</span>
+          </div>
+          <div id="balancesList" class="balance-list"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">
+            <span class="panel-title">Quick Settle</span>
+            <span class="panel-badge" id="settleBadge">0</span>
+          </div>
+          <div id="quickSettleList" class="settle-list"></div>
+        </div>
+      </div>
+
+      <!-- Recent expenses -->
+      <div class="panel" style="margin-top:20px">
+        <div class="panel-header">
+          <span class="panel-title">Recent Expenses</span>
+          <button class="panel-link" data-tab="expenses">View all →</button>
+        </div>
+        <div id="recentExpenses"></div>
+      </div>
+    </section>
+
+    <!-- ── EXPENSES TAB ────────────────────────────────── -->
+    <section class="tab-section" id="tab-expenses">
+      <div class="section-header">
+        <div>
+          <div class="section-label">HISTORY</div>
+          <h1 class="section-title">All Expenses</h1>
+        </div>
+        <button class="btn-primary" id="expAddExpense">+ Add Expense</button>
+      </div>
+
+      <!-- Search & filter -->
+      <div class="filter-bar">
+        <div class="search-wrap">
+          <span class="search-icon">⌕</span>
+          <input type="text" class="search-input" id="searchInput" placeholder="Search expenses..."/>
+        </div>
+        <div class="filter-chips" id="filterChips">
+          <button class="chip active" data-cat="all">All</button>
+          <button class="chip" data-cat="Food">🍜 Food</button>
+          <button class="chip" data-cat="Travel">✈ Travel</button>
+          <button class="chip" data-cat="Rent">🏠 Rent</button>
+          <button class="chip" data-cat="Utilities">⚡ Utils</button>
+          <button class="chip" data-cat="Shopping">🛍 Shop</button>
+          <button class="chip" data-cat="Other">◎ Other</button>
+        </div>
+      </div>
+
+      <div id="expensesList" class="expenses-list"></div>
+      <div id="expensesEmpty" class="empty-state hidden">
+        <div class="empty-icon">📋</div>
+        <div class="empty-title">No expenses yet</div>
+        <div class="empty-sub">Add your first expense to get started</div>
+      </div>
+    </section>
+
+    <!-- ── SETTLE TAB ──────────────────────────────────── -->
+    <section class="tab-section" id="tab-settle">
+      <div class="section-header">
+        <div>
+          <div class="section-label">TRANSACTIONS</div>
+          <h1 class="section-title">Settle Up</h1>
+        </div>
+      </div>
+      <div class="settle-explainer">
+        <span class="explainer-icon">⚡</span>
+        <span>Smart algorithm minimizes the number of transactions needed.</span>
+      </div>
+      <div id="settleCards" class="settle-cards-grid"></div>
+      <div id="settleEmpty" class="empty-state hidden">
+        <div class="empty-icon">🎉</div>
+        <div class="empty-title">All settled up!</div>
+        <div class="empty-sub">No outstanding balances</div>
+      </div>
+
+      <!-- Completed Payments -->
+      <div class="panel paid-panel" id="paidSettlementsPanel" style="margin-top:24px">
+        <div class="panel-header">
+          <span class="panel-title">✅ Completed Payments</span>
+          <span class="panel-badge" id="paidSettleBadge">0</span>
+        </div>
+        <div id="paidSettlementsList"></div>
+      </div>
+    </section>
+
+    <!-- ── ANALYTICS TAB ──────────────────────────────── -->
+    <section class="tab-section" id="tab-analytics">
+      <div class="section-header">
+        <div>
+          <div class="section-label">INSIGHTS</div>
+          <h1 class="section-title">Analytics</h1>
+        </div>
+      </div>
+
+      <div class="analytics-grid">
+        <div class="panel chart-panel">
+          <div class="panel-title">Category Breakdown</div>
+          <div class="chart-wrap"><canvas id="pieChart"></canvas></div>
+        </div>
+        <div class="panel chart-panel">
+          <div class="panel-title">Monthly Spending</div>
+          <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+        </div>
+        <div class="panel leaderboard-panel">
+          <div class="panel-title">Top Spenders 🏆</div>
+          <div id="leaderboard"></div>
+        </div>
+      </div>
+    </section>
+
+  </main><!-- /main-content -->
+</div><!-- /app -->
+
+<!-- ============================================================
+     MODALS
+============================================================ -->
+
+<!-- ADD PERSON MODAL -->
+<div class="modal-overlay hidden" id="addPersonModal">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h2 class="modal-title">Add Person</h2>
+      <button class="modal-close" data-modal="addPersonModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Full Name</label>
+        <input type="text" class="form-input" id="personNameInput" placeholder="e.g. Arjun Shah"/>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-modal="addPersonModal">Cancel</button>
+      <button class="btn-primary" id="confirmAddPerson">Add Person</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD EXPENSE MODAL -->
+<div class="modal-overlay hidden" id="addExpenseModal">
+  <div class="modal modal-lg" role="dialog" aria-modal="true">
+    <div class="modal-header">
+      <h2 class="modal-title">Add Expense</h2>
+      <button class="modal-close" data-modal="addExpenseModal">✕</button>
+    </div>
+    <div class="modal-body">
+
+      <div class="form-row">
+        <div class="form-group flex-2">
+          <label class="form-label">Description</label>
+          <input type="text" class="form-input" id="expTitle" placeholder="e.g. Dinner at restaurant"/>
+        </div>
+        <div class="form-group flex-1">
+          <label class="form-label">Amount</label>
+          <input type="number" class="form-input" id="expAmount" placeholder="0.00" min="0"/>
+        </div>
+        <div class="form-group flex-1">
+          <label class="form-label">Expense Currency</label>
+          <select class="form-input" id="expCurrency"></select>
+        </div>
+      </div>
+
+      <div class="split-validation" id="expConversionHint"></div>
+
+      <div class="form-row">
+        <div class="form-group flex-1">
+          <label class="form-label">Paid By</label>
+          <select class="form-input" id="expPaidBy"></select>
+        </div>
+        <div class="form-group flex-1">
+          <label class="form-label">Category</label>
+          <select class="form-input" id="expCategory">
+            <option value="Food">🍜 Food</option>
+            <option value="Travel">✈ Travel</option>
+            <option value="Rent">🏠 Rent</option>
+            <option value="Utilities">⚡ Utilities</option>
+            <option value="Shopping">🛍 Shopping</option>
+            <option value="Other">◎ Other</option>
+          </select>
+        </div>
+        <div class="form-group flex-1">
+          <label class="form-label">Date</label>
+          <input type="date" class="form-input" id="expDate"/>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Split Among</label>
+        <div class="participant-chips" id="participantChips"></div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Split Method</label>
+        <div class="split-method-tabs" id="splitMethodTabs">
+          <button class="split-tab active" data-method="equal">Equal</button>
+          <button class="split-tab" data-method="custom">Custom ₹</button>
+          <button class="split-tab" data-method="percentage">%</button>
+          <button class="split-tab" data-method="shares">Shares</button>
+        </div>
+      </div>
+
+      <div id="splitInputArea"></div>
+      <div class="split-validation" id="splitValidation"></div>
+
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-modal="addExpenseModal">Cancel</button>
+      <button class="btn-primary" id="confirmAddExpense">Add Expense</button>
+    </div>
+  </div>
+</div>
+
+<!-- DELETE CONFIRM MODAL -->
+<div class="modal-overlay hidden" id="deleteConfirmModal">
+  <div class="modal modal-sm" role="dialog">
+    <div class="modal-header">
+      <h2 class="modal-title">Delete Expense</h2>
+      <button class="modal-close" data-modal="deleteConfirmModal">✕</button>
+    </div>
+    <div class="modal-body">
+      <p class="confirm-text">Are you sure you want to delete <strong id="deleteExpenseName"></strong>? This cannot be undone.</p>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-ghost" data-modal="deleteConfirmModal">Cancel</button>
+      <button class="btn-danger" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST CONTAINER -->
+<div id="toastContainer" aria-live="polite"></div>
+
+<!-- SCRIPTS -->
+<script src="storage.js"></script>
+<script src="settlementEngine.js"></script>
+<script src="currencyConverter.js"></script>
+<script src="expenseManager.js"></script>
+<script src="analytics.js"></script>
+<script src="ui.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
